@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ProficiencyLevel, Language, Gender } from '../types';
 import { LEVELS, LEVEL_LABELS, LANGUAGES } from '../constants';
 
@@ -10,11 +10,13 @@ interface SessionSetupProps {
   setLanguage: (l: Language) => void;
   gender: Gender;
   setGender: (g: Gender) => void;
+  digitalHuman: boolean;
+  setDigitalHuman: (d: boolean) => void;
   onStart: () => void;
 }
 
 const SessionSetup: React.FC<SessionSetupProps> = ({ 
-  level, setLevel, language, setLanguage, gender, setGender, onStart 
+  level, setLevel, language, setLanguage, gender, setGender, digitalHuman, setDigitalHuman, onStart 
 }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50/95 backdrop-blur-md p-4 overflow-y-auto">
@@ -23,7 +25,6 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
         {/* LingoPal Full Logo Section */}
         <div className="flex flex-col items-center space-y-4">
           <div className="w-40 h-24 relative flex items-center justify-center">
-             {/* High-Fidelity SVG Reconstruction of the LingoPal Logo based on user reference */}
              <svg viewBox="0 0 240 80" className="w-full h-full drop-shadow-sm">
                 <defs>
                   <linearGradient id="mainBubble" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -35,22 +36,15 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
                     <stop offset="100%" stopColor="#ea580c" />
                   </linearGradient>
                 </defs>
-                {/* Chat Bubble Base */}
                 <path d="M45,15 Q75,15 75,40 Q75,65 55,65 L45,75 L45,65 Q15,65 15,40 Q15,15 45,15 Z" fill="url(#mainBubble)" />
-                {/* Inner Green Bubble */}
                 <path d="M28,28 Q50,28 50,44 Q50,60 38,60 L28,68 L28,60 Q18,60 18,44 Q18,28 28,28 Z" fill="#84cc16" opacity="0.9" />
-                {/* Brain Icon in Bubble */}
                 <path d="M28,38 C25,38 23,40 23,43 C23,44 23.5,45 24,45.5 C23.5,46 23,47 23,48 C23,51 25,53 28,53 L28,53 C31,53 33,51 33,48 C33,47 32.5,46 32,45.5 C32.5,45 33,44 33,43 C33,40 31,38 28,38 Z" fill="white" />
                 <path d="M28,38 L28,53 M23,45.5 L33,45.5" stroke="#84cc16" strokeWidth="0.5" opacity="0.3" />
-                
-                {/* Seed/Sprout Element */}
                 <path d="M50,45 C50,30 65,30 65,45 C65,60 50,60 50,45" fill="#f97316" />
                 <circle cx="57.5" cy="45" r="3" fill="white" opacity="0.5" />
                 <path d="M57.5,45 Q57.5,25 65,15" stroke="#fb923c" strokeWidth="3" fill="none" />
                 <path d="M65,15 Q75,5 90,10 Q95,25 80,30 Q70,25 65,15" fill="url(#leafGrad)" />
                 <path d="M57.5,45 Q50,25 35,30 Q30,15 45,10 Q55,5 57.5,45" fill="url(#leafGrad)" />
-
-                {/* Text Logo */}
                 <text x="100" y="52" fontFamily="Inter, sans-serif" fontSize="32" fontWeight="800" fill="#000">LingoPal</text>
                 <text x="100" y="75" fontFamily="Inter, sans-serif" fontSize="20" fontWeight="600" fill="#334155">聊伴</text>
                 <circle cx="120" cy="22" r="6" fill="#0ea5e9" />
@@ -72,7 +66,6 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
             SELECT AVATAR | 选择形象
           </label>
           <div className="grid grid-cols-2 gap-5">
-            {/* Female Avatar */}
             <button 
               onClick={() => setGender('Female')}
               className={`relative group rounded-[2.5rem] overflow-hidden aspect-square border-[4px] transition-all duration-300 ${
@@ -96,7 +89,6 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
               )}
             </button>
 
-            {/* Male Avatar */}
             <button 
               onClick={() => setGender('Male')}
               className={`relative group rounded-[2.5rem] overflow-hidden aspect-square border-[4px] transition-all duration-300 ${
@@ -120,6 +112,20 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
               )}
             </button>
           </div>
+        </div>
+
+        {/* Digital Human Toggle */}
+        <div className="bg-indigo-50/50 p-5 rounded-[2rem] border border-indigo-100 flex items-center justify-between">
+          <div className="flex flex-col">
+            <span className="text-sm font-bold text-slate-800">Digital Human Chat | 数字人聊天</span>
+            <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-widest">Powered by D-ID</span>
+          </div>
+          <button 
+            onClick={() => setDigitalHuman(!digitalHuman)}
+            className={`w-14 h-8 rounded-full transition-all relative ${digitalHuman ? 'bg-indigo-600' : 'bg-slate-300'}`}
+          >
+            <div className={`absolute top-1 w-6 h-6 bg-white rounded-full transition-all ${digitalHuman ? 'left-7 shadow-sm' : 'left-1'}`} />
+          </button>
         </div>
 
         {/* Configuration Section */}
@@ -161,7 +167,6 @@ const SessionSetup: React.FC<SessionSetupProps> = ({
           </div>
         </div>
 
-        {/* Action Button */}
         <div className="pt-4">
           <button 
             onClick={onStart}

@@ -7,9 +7,11 @@ interface ChatInterfaceProps {
   isLoading: boolean;
   isSpeaking: boolean;
   gender: Gender;
+  digitalHuman: boolean;
   onSendMessage: (msg: string) => void;
   onReplayVoice: (text: string) => void;
   onViewFeedback: (response: LingoPalResponse) => void;
+  onToggleDigitalHuman: () => void;
 }
 
 const VoiceWave: React.FC = () => {
@@ -34,9 +36,11 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   isLoading, 
   isSpeaking,
   gender,
+  digitalHuman,
   onSendMessage, 
   onReplayVoice, 
-  onViewFeedback 
+  onViewFeedback,
+  onToggleDigitalHuman
 }) => {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -64,6 +68,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleEvaluateClick = () => {
     onSendMessage("/Evaluate");
+  };
+
+  const handleVoiceClick = () => {
+    // If not in digital human mode, switch to it by default when voice is clicked
+    if (!digitalHuman) {
+      onToggleDigitalHuman();
+    }
   };
 
   const lastAssistantResponse = [...messages].reverse().find(m => m.role === 'assistant')?.responseDetails;
@@ -113,7 +124,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             <div className="flex items-center space-x-2">
               <div className={`w-1.5 h-1.5 rounded-full ${isSpeaking ? 'bg-emerald-500 animate-pulse' : 'bg-emerald-500'}`} />
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                {isEvaluationActive ? 'EVALUATION MODE' : isPracticeActive ? 'PRACTICE MODE ACTIVE' : 'LIVE SESSION'}
+                {isEvaluationActive ? 'EVALUATION MODE' : isPracticeActive ? 'PRACTICE MODE ACTIVE' : digitalHuman ? 'DIGITAL HUMAN CHAT' : 'LIVE SESSION'}
               </span>
             </div>
           </div>
@@ -129,10 +140,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
           )}
           
-          <button className="p-2.5 text-slate-400 hover:bg-slate-50 rounded-xl transition-colors">
+          <button 
+            onClick={onToggleDigitalHuman}
+            className={`p-2.5 rounded-xl transition-all ${digitalHuman ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'}`}
+            title="Toggle Digital Human View"
+          >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
           </button>
         </div>
@@ -218,7 +232,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             {[
               { id: 'practice', label: '场景练习 | Practice', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', onClick: handlePracticeClick, active: isPracticeActive },
               { id: 'text', label: '文字输入 | Text Input', icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z', active: !isPracticeActive && !isEvaluationActive },
-              { id: 'voice', label: '', icon: 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z', isVoice: true },
+              { id: 'voice', label: '', icon: 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z', isVoice: true, onClick: handleVoiceClick },
               { id: 'evaluate', label: '请求评估 | Evaluate', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', onClick: handleEvaluateClick, active: isEvaluationActive },
             ].map((tab) => (
               <button 
@@ -226,7 +240,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 onClick={tab.onClick}
                 className={`flex flex-col items-center space-y-1 group transition-all ${tab.active ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
               >
-                <div className={`p-2.5 rounded-2xl transition-all ${tab.isVoice ? 'bg-indigo-100 text-indigo-600 scale-125' : (tab.active ? 'bg-indigo-50' : 'bg-transparent group-hover:bg-slate-50')}`}>
+                <div className={`p-2.5 rounded-2xl transition-all ${tab.isVoice ? (digitalHuman ? 'bg-indigo-600 text-white scale-125 shadow-lg' : 'bg-indigo-100 text-indigo-600 scale-125') : (tab.active ? 'bg-indigo-50' : 'bg-transparent group-hover:bg-slate-50')}`}>
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={tab.icon} />
                   </svg>
@@ -248,7 +262,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="p-4 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 shadow-lg shadow-indigo-100 disabled:bg-slate-300 transition-all active:scale-95"
+              className="p-4 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 shadow-lg shadow-indigo-100 disabled:bg-slate-300 transition-all active:scale-[0.98]"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 transform rotate-90" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />

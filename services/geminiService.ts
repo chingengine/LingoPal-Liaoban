@@ -1,8 +1,10 @@
 
+// @google/genai Gemini API service for LingoPal
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { LingoPalResponse, ProficiencyLevel, Language, Gender } from "../types";
 import { SYSTEM_PROMPT } from "../constants";
 
+// Exponential backoff retry logic for quota management
 async function withRetry<T>(fn: () => Promise<T>, maxRetries: number = 3): Promise<T> {
   let delay = 1000;
   for (let i = 0; i < maxRetries; i++) {
@@ -29,7 +31,8 @@ export const getLingoPalResponse = async (
   gender: Gender,
   history: { role: string; content: string }[]
 ): Promise<LingoPalResponse> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+  // Create a new instance right before call to use the most recent API key
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
   const model = 'gemini-3-flash-preview';
   
   const contents = [
@@ -113,6 +116,7 @@ export const getLingoPalResponse = async (
     });
 
     try {
+      // Accessing text property directly as per latest SDK guidelines
       const text = response.text;
       if (!text) throw new Error("Empty response");
       return JSON.parse(text);
@@ -124,7 +128,8 @@ export const getLingoPalResponse = async (
 };
 
 export const generateSpeech = async (text: string, voiceName: string): Promise<ArrayBuffer> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+  // Create a new instance right before call to use the most recent API key
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
   const model = 'gemini-2.5-flash-preview-tts';
   
   return withRetry(async () => {
@@ -148,6 +153,7 @@ export const generateSpeech = async (text: string, voiceName: string): Promise<A
   });
 };
 
+// PCM decoding for raw audio streams returned by Gemini
 function decodeBase64ToArrayBuffer(base64: string): ArrayBuffer {
   const binaryString = window.atob(base64);
   const len = binaryString.length;

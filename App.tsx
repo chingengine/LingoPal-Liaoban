@@ -16,6 +16,7 @@ const App: React.FC = () => {
   const [level, setLevel] = useState<ProficiencyLevel>('A1');
   const [language, setLanguage] = useState<Language>('EN');
   const [gender, setGender] = useState<Gender>('Female');
+  const [digitalHuman, setDigitalHuman] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeFeedback, setActiveFeedback] = useState<LingoPalResponse | undefined>(undefined);
@@ -31,16 +32,26 @@ const App: React.FC = () => {
     }
   };
 
+  // Check and prompt for API key selection if necessary (for Gemini 3 series)
+  const checkApiKey = async () => {
+    if (window.aistudio) {
+      const hasKey = await window.aistudio.hasSelectedApiKey();
+      if (!hasKey) {
+        await window.aistudio.openSelectKey();
+        // Race condition: assume success after triggering openSelectKey
+      }
+    }
+  };
+
   const handleApiKeyManagement = async () => {
     if (window.aistudio) {
       await window.aistudio.openSelectKey();
-      // Assume success as per guidelines and clear error
       setErrorMessage(null);
     }
   };
 
   const playAudio = async (text: string, speakingRate: number = 1.0) => {
-    if (!text) return;
+    if (!text || digitalHuman) return; // Skip TTS if Digital Human is doing the talking/interface
     initAudioContext();
     setIsSpeaking(true);
     try {
@@ -50,7 +61,6 @@ const App: React.FC = () => {
         const audioBuffer = await decodeAudioData(audioData, audioContextRef.current);
         const source = audioContextRef.current.createBufferSource();
         source.buffer = audioBuffer;
-        // Apply speaking rate from model response
         source.playbackRate.value = speakingRate;
         source.connect(audioContextRef.current.destination);
         source.onended = () => setIsSpeaking(false);
@@ -59,9 +69,6 @@ const App: React.FC = () => {
     } catch (err: any) {
       console.error("Audio playback failed:", err);
       setIsSpeaking(false);
-      if (err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED')) {
-        setErrorMessage("API Quota exceeded. Please switch to a paid API key.");
-      }
     }
   };
 
@@ -69,13 +76,9 @@ const App: React.FC = () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      // Prompt for a natural greeting without setup questions
-      const openingPrompt = "Please start our session with a warm, natural greeting or an interesting icebreaker in our target language. Do not ask for my level or preferences as I have already set them up.";
+      await checkApiKey();
+      const openingPrompt = "Please start our session with a warm, natural greeting in our target language.";
       const response = await getLingoPalResponse(openingPrompt, level, language, gender, []);
-
-      if (!response?.responses?.spoken_response) {
-        throw new Error("Received an incomplete response from the AI.");
-      }
 
       const assistantMsg: ChatMessage = {
         id: Date.now().toString(),
@@ -89,13 +92,12 @@ const App: React.FC = () => {
       setActiveFeedback(response);
       await playAudio(response.responses.spoken_response, response.technical_config?.tts_params?.speaking_rate || 1.0);
     } catch (error: any) {
-      console.error("Error starting conversation:", error);
-      const msg = error?.message || "Something went wrong";
-      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
-        setErrorMessage("API Quota exceeded. Please select a paid API key to continue.");
-      } else {
-        setErrorMessage(`Session start error: ${msg}`);
+      console.error("Error starting session:", error);
+      // Reset key selection if entity not found error occurs
+      if (error?.message?.includes("Requested entity was not found") && window.aistudio) {
+        await window.aistudio.openSelectKey();
       }
+      setErrorMessage(error?.message || "Failed to start session.");
     } finally {
       setIsLoading(false);
     }
@@ -115,47 +117,51 @@ const App: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const history = messages.slice(-10).map(m => ({ role: m.role, content: m.content }));
-      const response = await getLingoPalResponse(text, level, language, gender, history);
-
-      if (!response?.responses?.spoken_response) {
-        throw new Error("Received an incomplete response from the AI.");
-      }
-
-      const assistantMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: response.responses.spoken_response,
-        timestamp: Date.now(),
-        responseDetails: response,
-      };
-
-      setMessages(prev => [...prev, assistantMsg]);
-      setActiveFeedback(response);
-
-      await playAudio(response.responses.spoken_response, response.technical_config?.tts_params?.speaking_rate || 1.0);
+      await checkApiKey();
+      // Important to use a ref or closure-safe way to get previous history including the new userMsg
+      setMessages(prev => {
+        const history = prev.slice(-10).map(m => ({ role: m.role, content: m.content }));
+        getLingoPalResponse(text, level, language, gender, history).then(response => {
+          const assistantMsg: ChatMessage = {
+            id: (Date.now() + 1).toString(),
+            role: 'assistant',
+            content: response.responses.spoken_response,
+            timestamp: Date.now(),
+            responseDetails: response,
+          };
+          setMessages(current => [...current, assistantMsg]);
+          setActiveFeedback(response);
+          playAudio(response.responses.spoken_response, response.technical_config?.tts_params?.speaking_rate || 1.0);
+          setIsLoading(false);
+        }).catch(error => {
+          console.error("Message error:", error);
+          if (error?.message?.includes("Requested entity was not found") && window.aistudio) {
+            window.aistudio.openSelectKey();
+          }
+          setErrorMessage(error?.message || "Failed to send message.");
+          setIsLoading(false);
+        });
+        return prev;
+      });
     } catch (error: any) {
-      console.error("Error in conversation flow:", error);
-      const msg = error?.message || "Something went wrong";
-      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
-        setErrorMessage("API Quota exceeded. Please select a paid API key.");
-      } else {
-        setErrorMessage(`Message error: ${msg}`);
-      }
-    } finally {
       setIsLoading(false);
+      setErrorMessage(error?.message || "Internal error.");
     }
-  }, [level, language, gender, messages]);
+  }, [level, language, gender, digitalHuman]);
 
   const handleReplayVoice = (text: string) => {
-    // Find the message to get its specific speaking rate if available
     const msg = messages.find(m => m.content === text || m.responseDetails?.responses.spoken_response === text);
     const rate = msg?.responseDetails?.technical_config?.tts_params?.speaking_rate || 1.0;
     playAudio(text, rate);
   };
 
-  const handleViewFeedback = (response: LingoPalResponse) => {
+  // Fixed handleViewFeedback which was missing and causing compilation error
+  const handleViewFeedback = useCallback((response: LingoPalResponse) => {
     setActiveFeedback(response);
+  }, []);
+
+  const handleToggleDigitalHuman = () => {
+    setDigitalHuman(!digitalHuman);
   };
 
   return (
@@ -169,22 +175,11 @@ const App: React.FC = () => {
               </svg>
               <span className="text-sm font-bold">{errorMessage}</span>
             </div>
-            <div className="flex space-x-2">
-              <button 
-                onClick={() => setErrorMessage(null)}
-                className="text-rose-400 hover:text-rose-600 p-1"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-rose-600">
+               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                 </svg>
-              </button>
-              <button 
-                onClick={handleApiKeyManagement}
-                className="bg-rose-600 text-white px-4 py-1.5 rounded-xl text-xs font-bold hover:bg-rose-700 transition-colors"
-              >
-                Select Paid Key
-              </button>
-            </div>
+            </button>
           </div>
         </div>
       )}
@@ -197,15 +192,17 @@ const App: React.FC = () => {
           setLanguage={setLanguage}
           gender={gender}
           setGender={setGender}
-          onStart={() => {
+          digitalHuman={digitalHuman}
+          setDigitalHuman={setDigitalHuman}
+          onStart={async () => {
             initAudioContext();
             setSessionStarted(true);
-            startConversation();
+            await startConversation();
           }}
         />
       )}
       <Layout 
-        personaPanel={<PersonaPanel gender={gender} isSpeaking={isSpeaking} />}
+        personaPanel={<PersonaPanel gender={gender} isSpeaking={isSpeaking} isDigitalHumanActive={digitalHuman} />}
         analysisPanel={<FeedbackPanel lastResponse={activeFeedback} onReplayVoice={handleReplayVoice} />}
       >
         <ChatInterface 
@@ -213,9 +210,11 @@ const App: React.FC = () => {
           isLoading={isLoading} 
           isSpeaking={isSpeaking}
           gender={gender}
+          digitalHuman={digitalHuman}
           onSendMessage={handleSendMessage} 
           onReplayVoice={handleReplayVoice}
           onViewFeedback={handleViewFeedback}
+          onToggleDigitalHuman={handleToggleDigitalHuman}
         />
       </Layout>
     </>

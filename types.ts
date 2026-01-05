@@ -55,4 +55,5 @@ export interface UserSettings {
   targetLanguage: Language;
   interactionMode: InteractionMode;
   gender: Gender;
+  digitalHuman: boolean;
 }

@@ -2,6 +2,7 @@
   "name": "LingoPal (聊伴)",
   "description": "A sophisticated AI language learning system based on Michael Long's Interaction Hypothesis, providing natural conversation and expert linguistic feedback.",
   "requestFramePermissions": [
-    "microphone"
+    "microphone",
+    "camera"
   ]
 }

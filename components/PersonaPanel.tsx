@@ -5,12 +5,39 @@ import { Gender } from '../types';
 interface PersonaPanelProps {
   gender: Gender;
   isSpeaking?: boolean;
+  isDigitalHumanActive?: boolean;
 }
 
-const PersonaPanel: React.FC<PersonaPanelProps> = ({ gender, isSpeaking }) => {
+const PersonaPanel: React.FC<PersonaPanelProps> = ({ gender, isSpeaking, isDigitalHumanActive }) => {
   const avatarUrl = gender === 'Female' 
     ? "https://i.imgur.com/f1UMeGl.jpeg" 
     : "https://i.imgur.com/fa7ll3c.png";
+
+  const didUrl = gender === 'Female'
+    ? "https://studio.d-id.com/share?id=79fa977ca99d45477e58e453e68573d9"
+    : "https://studio.d-id.com/share?id=5422ce8b916e966e8fb9598bd5dd0b4d";
+
+  if (isDigitalHumanActive) {
+    return (
+      <div className="flex flex-col h-full w-full space-y-4 items-center">
+        <div className="flex items-center space-x-2 mb-2">
+          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Digital Human Active</span>
+        </div>
+        <div className="flex-1 w-full min-h-[400px] bg-slate-100 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white relative">
+          <iframe 
+            src={didUrl} 
+            className="w-full h-full border-none"
+            title="D-ID Digital Human"
+            allow="microphone; camera"
+          />
+        </div>
+        <p className="text-[10px] text-slate-400 font-medium max-w-[200px]">
+          The Digital Human is powered by D-ID. You can interact with her/him directly for a more immersive experience.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center text-center space-y-6">
@@ -49,7 +76,7 @@ const PersonaPanel: React.FC<PersonaPanelProps> = ({ gender, isSpeaking }) => {
         }`}>
           {isSpeaking ? (
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1-1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           ) : (
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
